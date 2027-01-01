@@ -54,22 +54,22 @@ func checkCustomLayoutNames() {
 		files  map[string]string
 		make   func(string) readmeEngine
 	}{
-		{"ace", ".ace", map[string]string{"page": "p {{.Title}}", "contentlayout": "div\n  span outer\n    {{content}}"}, func(dir string) readmeEngine { return face.New(dir, ".ace") }},
-		{"amber", ".amber", map[string]string{"page": "p #{Title}", "contentlayout": "div\n  span outer\n    #{content()}"}, func(dir string) readmeEngine { return famber.New(dir, ".amber") }},
-		{"django", ".django", map[string]string{"page": "<p>{{ Title }}</p>", "contentlayout": "<div>outer{{content}}</div>"}, func(dir string) readmeEngine { return fdjango.New(dir, ".django") }},
-		{"handlebars", ".hbs", map[string]string{"page": "<p>{{Title}}</p>", "contentlayout": "<div>outer{{content}}</div>"}, func(dir string) readmeEngine { return fhandlebars.New(dir, ".hbs") }},
-		{"html", ".html", map[string]string{"page": "<p>{{ .Title }}</p>", "contentlayout": "<div>outer{{content}}</div>"}, func(dir string) readmeEngine { return fhtml.New(dir, ".html") }},
-		{"jet", ".jet", map[string]string{"page": "<p>{{ Title }}</p>", "contentlayout": "<div>outer{{ content() }}</div>"}, func(dir string) readmeEngine { return fjet.New(dir, ".jet") }},
-		{"jinja", ".jinja", map[string]string{"page": "<p>{{ Title }}</p>", "contentlayout": "<div>outer{{ content }}</div>"}, func(dir string) readmeEngine { return fjinja.New(dir, ".jinja") }},
-		{"mustache", ".mustache", map[string]string{"page": "<p>{{Title}}</p>", "contentlayout": "<div>outer{{{content}}}</div>"}, func(dir string) readmeEngine { return fmustache.New(dir, ".mustache") }},
-		{"pug", ".pug", map[string]string{"page": "p #{.Title}", "contentlayout": "div\n  span outer\n    | {{content}}"}, func(dir string) readmeEngine { return fpug.New(dir, ".pug") }},
-		{"slim", ".slim", map[string]string{"page": "p = Title", "contentlayout": "div\n  span outer\n    == content"}, func(dir string) readmeEngine { return fslim.New(dir, ".slim") }},
+		{"ace", ".ace", map[string]string{"page": "p {{.Title}}", "contentlayout": "div\n  span outer\n    {{pagecontent}}"}, func(dir string) readmeEngine { return face.New(dir, ".ace") }},
+		{"amber", ".amber", map[string]string{"page": "p #{Title}", "contentlayout": "div\n  span outer\n    #{pagecontent()}"}, func(dir string) readmeEngine { return famber.New(dir, ".amber") }},
+		{"django", ".django", map[string]string{"page": "<p>{{ Title }}</p>", "contentlayout": "<div>outer{{pagecontent}}</div>"}, func(dir string) readmeEngine { return fdjango.New(dir, ".django") }},
+		{"handlebars", ".hbs", map[string]string{"page": "<p>{{Title}}</p>", "contentlayout": "<div>outer{{pagecontent}}</div>"}, func(dir string) readmeEngine { return fhandlebars.New(dir, ".hbs") }},
+		{"html", ".html", map[string]string{"page": "<p>{{ .Title }}</p>", "contentlayout": "<div>outer{{pagecontent}}</div>"}, func(dir string) readmeEngine { return fhtml.New(dir, ".html") }},
+		{"jet", ".jet", map[string]string{"page": "<p>{{ Title }}</p>", "contentlayout": "<div>outer{{ pagecontent() }}</div>"}, func(dir string) readmeEngine { return fjet.New(dir, ".jet") }},
+		{"jinja", ".jinja", map[string]string{"page": "<p>{{ Title }}</p>", "contentlayout": "<div>outer{{ pagecontent }}</div>"}, func(dir string) readmeEngine { return fjinja.New(dir, ".jinja") }},
+		{"mustache", ".mustache", map[string]string{"page": "<p>{{Title}}</p>", "contentlayout": "<div>outer{{{pagecontent}}}</div>"}, func(dir string) readmeEngine { return fmustache.New(dir, ".mustache") }},
+		{"pug", ".pug", map[string]string{"page": "p #{.Title}", "contentlayout": "div\n  span outer\n    | {{pagecontent}}"}, func(dir string) readmeEngine { return fpug.New(dir, ".pug") }},
+		{"slim", ".slim", map[string]string{"page": "p = Title", "contentlayout": "div\n  span outer\n    == pagecontent"}, func(dir string) readmeEngine { return fslim.New(dir, ".slim") }},
 	}
 	for _, example := range examples {
 		dir := writeExtViews(example.ext, example.files)
 		engine := example.make(dir)
 		if renamer, ok := engine.(interface{ Layout(string) core.IEngineCore }); ok {
-			renamer.Layout("content")
+			renamer.Layout("pagecontent")
 		} else {
 			diff(example.engine, "custom-layout-name", "engine does not expose Layout")
 			continue
