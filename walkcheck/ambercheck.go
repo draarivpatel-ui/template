@@ -77,6 +77,11 @@ func checkAmber(cases []any) {
 	goodOut, goodErr := renderAmber(brokenEngine, "good", nil)
 	info("amber", "broken-template-error", fmt.Sprintf("brokenOut=%q brokenErr=%v goodOut=%q goodErr=%v", brokenOut, brokenErr, goodOut, goodErr))
 
+	recoveryDir := writeExtViews(".amber", map[string]string{"page": "h1 #{{{"})
+	recoveryEngine := famber.New(recoveryDir, ".amber")
+	recoveryEngine.Reload(true)
+	checkBrokenRecovery("amber", recoveryEngine, recoveryDir, "page", ".amber", "| fixed\n")
+
 	concurrentRender("amber", "race-many-requests", 80, func(int) error {
 		var buf bytes.Buffer
 		return engine.Render(&buf, "page", binding, "layout")

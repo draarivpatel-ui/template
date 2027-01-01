@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"reflect"
+	"strings"
 	"sync"
 )
 
@@ -37,6 +38,19 @@ func mapEntries(binding any) map[string]any {
 		out[iter.Key().String()] = iter.Value().Interface()
 	}
 	return out
+}
+
+func checkBrokenRecovery(engineName string, engine readmeEngine, dir, name, ext, fixed string) {
+	var buf bytes.Buffer
+	firstErr := engine.Render(&buf, name, nil)
+	overwriteView(dir, name, ext, fixed)
+	buf.Reset()
+	secondErr := engine.Render(&buf, name, nil)
+	if firstErr != nil && secondErr == nil && strings.Contains(buf.String(), "fixed") {
+		pass(engineName, "broken-then-next-request", "first error, repaired template rendered")
+		return
+	}
+	diff(engineName, "broken-then-next-request", fmt.Sprintf("first=%v second=%v out=%q", firstErr, secondErr, buf.String()))
 }
 
 func concurrentRender(engine, name string, rounds int, render func(int) error) {

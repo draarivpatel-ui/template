@@ -171,6 +171,11 @@ func checkJinja(cases []any) {
 		diff("jinja", "broken-template-error", fmt.Sprintf("broken rendered %q", brokenOut))
 	}
 
+	recoveryDir := writeExtViews(".jinja", map[string]string{"page": `{% if %}`})
+	recoveryEngine := fjinja.New(recoveryDir, ".jinja")
+	recoveryEngine.Reload(true)
+	checkBrokenRecovery("jinja", recoveryEngine, recoveryDir, "page", ".jinja", `fixed`)
+
 	concurrentRender("jinja", "race-many-requests", 80, func(int) error {
 		var buf bytes.Buffer
 		return engine.Render(&buf, "page", binding, "layout")

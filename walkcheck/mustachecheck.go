@@ -133,6 +133,11 @@ func checkMustache(cases []any) {
 	goodOut, goodErr := renderMustache(brokenEngine, "good", nil)
 	info("mustache", "missing-partial-load-error", fmt.Sprintf("brokenOut=%q brokenErr=%v goodOut=%q goodErr=%v", brokenOut, brokenErr, goodOut, goodErr))
 
+	recoveryDir := writeExtViews(".mustache", map[string]string{"page": `{{> missing }}`})
+	recoveryEngine := fmustache.New(recoveryDir, ".mustache")
+	recoveryEngine.Reload(true)
+	checkBrokenRecovery("mustache", recoveryEngine, recoveryDir, "page", ".mustache", `fixed`)
+
 	concurrentRender("mustache", "race-many-requests", 80, func(int) error {
 		var buf bytes.Buffer
 		return engine.Render(&buf, "page", binding, "layout")

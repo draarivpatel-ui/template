@@ -83,6 +83,11 @@ func checkAce(cases []any) {
 	goodOut, goodErr := renderAce(brokenEngine, "good", nil)
 	info("ace", "broken-template-error", fmt.Sprintf("brokenOut=%q brokenErr=%v goodOut=%q goodErr=%v", brokenOut, brokenErr, goodOut, goodErr))
 
+	recoveryDir := writeExtViews(".ace", map[string]string{"page": "= nope"})
+	recoveryEngine := face.New(recoveryDir, ".ace")
+	recoveryEngine.Reload(true)
+	checkBrokenRecovery("ace", recoveryEngine, recoveryDir, "page", ".ace", "| fixed\n")
+
 	concurrentRender("ace", "race-many-requests", 80, func(int) error {
 		var buf bytes.Buffer
 		return engine.Render(&buf, "page", binding, "layout")

@@ -157,6 +157,11 @@ func checkHTML(cases []any) {
 		diff("html", "missing-then-next-request", fmt.Sprintf("first=%v second=%v out=%q", firstErr, secondErr, secondOut))
 	}
 
+	recoveryDir := writeExtViews(".html", map[string]string{"page": `{{`})
+	recoveryEngine := fhtml.New(recoveryDir, ".html")
+	recoveryEngine.Reload(true)
+	checkBrokenRecovery("html", recoveryEngine, recoveryDir, "page", ".html", `fixed`)
+
 	concurrentRender("html", "race-many-requests", 80, func(int) error {
 		var buf bytes.Buffer
 		return engine.Render(&buf, "page", binding, "layout")

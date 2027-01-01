@@ -206,6 +206,11 @@ func checkDjango(cases []any) {
 		diff("django", "broken-template-error", fmt.Sprintf("broken rendered %q", brokenOut))
 	}
 
+	recoveryDir := writeExtViews(".django", map[string]string{"page": `{% if %}`})
+	recoveryEngine := fdjango.New(recoveryDir, ".django")
+	recoveryEngine.Reload(true)
+	checkBrokenRecovery("django", recoveryEngine, recoveryDir, "page", ".django", `fixed`)
+
 	concurrentRender("django", "race-many-requests", 80, func(int) error {
 		var buf bytes.Buffer
 		return engine.Render(&buf, "page", binding, "layout")

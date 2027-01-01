@@ -12,17 +12,17 @@ import (
 )
 
 var handlebarsViews = map[string]string{
-	"page":             `{{> 'partials/header'}}<h1>{{Title}}</h1>{{> 'partials/footer'}}`,
-	"unquoted":         `{{> partials/header}}`,
-	"partials/header":  `<h2>H{{Title}}</h2>`,
-	"partials/footer":  `<h2>F</h2>`,
-	"layout":           `<html><body>{{embed}}</body></html>`,
-	"struct":           `{{Title}}:{{Number}}`,
-	"random":           `{{Value}}`,
-	"func":             `{{shout Value}}`,
-	"errors/404":       `<h1>{{Error}}</h1>`,
-	"same/name":        `<b>one</b>`,
-	"other/same/name":  `<b>two</b>`,
+	"page":            `{{> 'partials/header'}}<h1>{{Title}}</h1>{{> 'partials/footer'}}`,
+	"unquoted":        `{{> partials/header}}`,
+	"partials/header": `<h2>H{{Title}}</h2>`,
+	"partials/footer": `<h2>F</h2>`,
+	"layout":          `<html><body>{{embed}}</body></html>`,
+	"struct":          `{{Title}}:{{Number}}`,
+	"random":          `{{Value}}`,
+	"func":            `{{shout Value}}`,
+	"errors/404":      `<h1>{{Error}}</h1>`,
+	"same/name":       `<b>one</b>`,
+	"other/same/name": `<b>two</b>`,
 }
 
 func raymondTemplate(name string, files map[string]string, helpers map[string]any) (*raymond.Template, error) {
@@ -133,6 +133,11 @@ func checkHandlebars(cases []any) {
 	} else {
 		diff("handlebars", "broken-template-error", fmt.Sprintf("broken rendered %q", brokenOut))
 	}
+
+	recoveryDir := writeExtViews(".hbs", map[string]string{"page": `{{#if}}`})
+	recoveryEngine := fhandlebars.New(recoveryDir, ".hbs")
+	recoveryEngine.Reload(true)
+	checkBrokenRecovery("handlebars", recoveryEngine, recoveryDir, "page", ".hbs", `fixed`)
 
 	concurrentRender("handlebars", "race-many-requests", 80, func(int) error {
 		var buf bytes.Buffer

@@ -123,6 +123,11 @@ func checkJet(cases []any) {
 		diff("jet", "broken-template-error", fmt.Sprintf("broken rendered %q", brokenOut))
 	}
 
+	recoveryDir := writeExtViews(".jet", map[string]string{"page": `{{ if }}`})
+	recoveryEngine := fjet.New(recoveryDir, ".jet")
+	recoveryEngine.Reload(true)
+	checkBrokenRecovery("jet", recoveryEngine, recoveryDir, "page", ".jet", `fixed`)
+
 	concurrentRender("jet", "race-many-requests", 80, func(int) error {
 		var buf bytes.Buffer
 		return engine.Render(&buf, "context", binding, "layout")

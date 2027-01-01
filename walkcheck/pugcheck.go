@@ -107,6 +107,11 @@ func checkPug(cases []any) {
 	goodOut, goodErr := renderPug(brokenEngine, "good", nil)
 	info("pug", "broken-template-error", fmt.Sprintf("brokenOut=%q brokenErr=%v goodOut=%q goodErr=%v", brokenOut, brokenErr, goodOut, goodErr))
 
+	recoveryDir := writeExtViews(".pug", map[string]string{"page": "h1 #{{{"})
+	recoveryEngine := fpug.New(recoveryDir, ".pug")
+	recoveryEngine.Reload(true)
+	checkBrokenRecovery("pug", recoveryEngine, recoveryDir, "page", ".pug", "| fixed\n")
+
 	concurrentRender("pug", "race-many-requests", 80, func(int) error {
 		var buf bytes.Buffer
 		return engine.Render(&buf, "page", binding, "layout")

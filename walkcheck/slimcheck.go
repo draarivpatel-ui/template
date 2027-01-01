@@ -123,6 +123,11 @@ func checkSlim(cases []any) {
 	goodOut, goodErr := renderSlim(brokenEngine, "good", nil)
 	info("slim", "broken-template-error", fmt.Sprintf("brokenOut=%q brokenErr=%v goodOut=%q goodErr=%v", brokenOut, brokenErr, goodOut, goodErr))
 
+	recoveryDir := writeExtViews(".slim", map[string]string{"page": "= missing("})
+	recoveryEngine := fslim.New(recoveryDir, ".slim")
+	recoveryEngine.Reload(true)
+	checkBrokenRecovery("slim", recoveryEngine, recoveryDir, "page", ".slim", "p fixed\n")
+
 	concurrentRender("slim", "race-many-requests", 80, func(int) error {
 		var buf bytes.Buffer
 		return engine.Render(&buf, "page", binding, "layout")
