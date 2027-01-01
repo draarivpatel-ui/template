@@ -214,7 +214,7 @@ func (e *Engine) Render(out io.Writer, name string, binding any, layout ...strin
 			// Deferred, as jet lets a panic that is not an error through Execute.
 			defer func() { embedded = false }()
 			// The runtime's writer is not out while the layout is in a try block.
-			err := tmpl.Execute(args.Runtime().Writer, bind, nil)
+			err := tmpl.Execute(args.Runtime().Writer, bind, binding)
 			if err != nil {
 				// Panicking is how a jet function fails the template calling it.
 				renderingError = err
@@ -222,7 +222,7 @@ func (e *Engine) Render(out io.Writer, name string, binding any, layout ...strin
 			}
 			return reflect.Value{}
 		})
-		err = lay.Execute(out, bind, nil)
+		err = lay.Execute(out, bind, binding)
 		// A try block in the layout must not hide that the page failed.
 		if renderingError != nil {
 			return renderingError
@@ -230,7 +230,7 @@ func (e *Engine) Render(out io.Writer, name string, binding any, layout ...strin
 		return err
 	}
 
-	return tmpl.Execute(out, jetVarMap(binding, 0), nil)
+	return tmpl.Execute(out, jetVarMap(binding, 0), binding)
 }
 
 // jetVarMap resolves binding into a VarMap the engine owns - jet assigns back
