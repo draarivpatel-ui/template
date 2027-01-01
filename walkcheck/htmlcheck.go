@@ -25,6 +25,7 @@ var htmlViews = map[string]string{
 	"dotkey":          `{{ index . "dot.key" }}`,
 	"random":          `{{ .Value }}`,
 	"func":            `{{ shout .Value }}`,
+	"funcmap":         `{{ lower .Value }}`,
 	"errors/404":      `<h1>{{ .Error }}</h1>`,
 }
 
@@ -49,8 +50,10 @@ func htmlDirectRender(set *htemplate.Template, name string, binding any) (string
 func checkHTML(cases []any) {
 	engine := fhtml.New(writeExtViews(".html", htmlViews), ".html")
 	shout := func(v any) string { return strings.ToUpper(fmt.Sprint(v)) }
+	lower := func(v any) string { return strings.ToLower(fmt.Sprint(v)) }
 	engine.AddFunc("shout", shout)
-	funcs := htemplate.FuncMap{"shout": shout}
+	engine.AddFuncMap(map[string]any{"lower": lower})
+	funcs := htemplate.FuncMap{"shout": shout, "lower": lower}
 	set, err := htmlDirectSet(funcs)
 	if err != nil {
 		diff("html", "direct-compile", err.Error())
@@ -81,6 +84,21 @@ func checkHTML(cases []any) {
 		return htmlDirectRender(set, "func", map[string]any{"Value": "abc"})
 	}, func() (string, error) {
 		return renderHTML(engine, "func", map[string]any{"Value": "abc"})
+	})
+	compareRender("html", "added-function-map", func() (string, error) {
+		return htmlDirectRender(set, "funcmap", map[string]any{"Value": "ABC"})
+	}, func() (string, error) {
+		return renderHTML(engine, "funcmap", map[string]any{"Value": "ABC"})
+	})
+
+	optionViews := map[string]string{"page": `{{ .Missing }}`}
+	optionEngine := fhtml.New(writeExtViews(".html", optionViews), ".html").Option("missingkey=error")
+	optionTemplate := htemplate.New("page").Option("missingkey=error")
+	optionTemplate = htemplate.Must(optionTemplate.Parse(`{{ .Missing }}`))
+	compareRender("html", "template-option-missingkey", func() (string, error) {
+		return htmlDirectRender(optionTemplate, "page", map[string]any{})
+	}, func() (string, error) {
+		return renderHTML(optionEngine, "page", map[string]any{})
 	})
 
 	delimViews := map[string]string{"page": `<% .Value %>`}

@@ -63,6 +63,27 @@ func checkPug(cases []any) {
 		return renderPug(engine, "other/same/name", nil)
 	})
 
+	delimViews := map[string]string{"page": "<% .Value %>\n"}
+	delimDir := writeExtViews(".pug", delimViews)
+	delimEngine := fpug.New(delimDir, ".pug")
+	delimEngine.Delims("<%", "%>")
+	compareRender("pug", "custom-delimiters-direct-action", func() (string, error) {
+		compiled, err := jade.Parse(filepath.Join(delimDir, "page.pug"), []byte(delimViews["page"]))
+		if err != nil {
+			return "", err
+		}
+		tmpl := htemplate.New("page")
+		tmpl.Delims("<%", "%>")
+		if _, err := tmpl.Parse(compiled); err != nil {
+			return "", err
+		}
+		var buf bytes.Buffer
+		err = tmpl.Execute(&buf, map[string]any{"Value": "D"})
+		return buf.String(), err
+	}, func() (string, error) {
+		return renderPug(delimEngine, "page", map[string]any{"Value": "D"})
+	})
+
 	mapfs := fstest.MapFS{"index.pug": &fstest.MapFile{Data: []byte("h1 #{.Title}\n")}}
 	fsEngine := fpug.NewFileSystem(http.FS(mapfs), ".pug")
 	fsOut, fsErr := renderPug(fsEngine, "index", map[string]any{"Title": "E"})

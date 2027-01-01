@@ -15,15 +15,15 @@ import (
 )
 
 var jinjaViews = map[string]string{
-	"page":             `{% include "partials/header.jinja" %}<h1>{{ Title }}</h1>{% include "partials/footer.jinja" %}`,
-	"partials/header":  `<h2>H{{ Title }}</h2>`,
-	"partials/footer":  `<h2>F</h2>`,
-	"layout":           `<html><body>{{ embed }}</body></html>`,
-	"random":           `{{ Value }}`,
-	"ancestor":         `<a>{% block body %}A{% endblock %}</a>`,
-	"descendant":       `{% extends "ancestor.jinja" %}{% block body %}D{{ Title }}{% endblock %}`,
-	"same/name":        `<b>one</b>`,
-	"other/same/name":  `<b>two</b>`,
+	"page":            `{% include "partials/header.jinja" %}<h1>{{ Title }}</h1>{% include "partials/footer.jinja" %}`,
+	"partials/header": `<h2>H{{ Title }}</h2>`,
+	"partials/footer": `<h2>F</h2>`,
+	"layout":          `<html><body>{{ embed }}</body></html>`,
+	"random":          `{{ Value }}`,
+	"ancestor":        `<a>{% block body %}A{% endblock %}</a>`,
+	"descendant":      `{% extends "ancestor.jinja" %}{% block body %}D{{ Title }}{% endblock %}`,
+	"same/name":       `<b>one</b>`,
+	"other/same/name": `<b>two</b>`,
 }
 
 func jinjaDirectRenderFiles(files map[string]string, name string, binding any, autoescape bool) (string, error) {
@@ -113,6 +113,34 @@ func checkJinja(cases []any) {
 		return jinjaDirectRenderFiles(map[string]string{"page": `{{ Value }}`}, "page", map[string]any{"Value": "<x>"}, false)
 	}, func() (string, error) {
 		return renderJinja(autoEngine, "page", map[string]any{"Value": "<x>"})
+	})
+
+	isAdmin := func(user string) bool { return user == "admin" }
+	funcViews := map[string]string{"page": `{% if isAdmin(User) %}admin{% else %}user{% endif %}`}
+	funcEngine := fjinja.New(writeExtViews(".jinja", funcViews), ".jinja")
+	funcEngine.AddFunc("isAdmin", isAdmin)
+	compareRender("jinja", "added-function", func() (string, error) {
+		content := map[string]string{"/page.jinja": funcViews["page"]}
+		loader, err := loaders.NewMemoryLoader(content)
+		if err != nil {
+			return "", err
+		}
+		cfg := config.New()
+		cfg.AutoEscape = true
+		env := &exec.Environment{
+			Context:           gonja.DefaultContext.Inherit().Update(exec.NewContext(map[string]any{"isAdmin": isAdmin})),
+			Filters:           builtins.Filters,
+			Tests:             builtins.Tests,
+			ControlStructures: builtins.ControlStructures,
+			Methods:           builtins.Methods,
+		}
+		tmpl, err := exec.NewTemplate("/page.jinja", cfg, loader, env)
+		if err != nil {
+			return "", err
+		}
+		return tmpl.ExecuteToString(exec.NewContext(map[string]any{"User": "admin"}))
+	}, func() (string, error) {
+		return renderJinja(funcEngine, "page", map[string]any{"User": "admin"})
 	})
 
 	mapfs := fstest.MapFS{"index.jinja": &fstest.MapFile{Data: []byte(`<h1>{{ Title }}</h1>`)}}

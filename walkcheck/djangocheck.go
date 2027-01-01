@@ -3,7 +3,9 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"html"
 	"net/http"
+	"strings"
 	"testing/fstest"
 
 	"github.com/flosch/pongo2/v6"
@@ -36,6 +38,20 @@ func djangoDirectRender(dir, source string, binding any) (string, error) {
 		return "", err
 	}
 	set := pongo2.NewSet("walkdjango", loader)
+	tmpl, err := set.FromBytes([]byte(source))
+	if err != nil {
+		return "", err
+	}
+	return tmpl.Execute(djangoPongoContext(binding))
+}
+
+func djangoDirectRenderWithGlobals(dir, source string, binding any, globals map[string]any) (string, error) {
+	loader, err := pongo2.NewLocalFileSystemLoader(dir)
+	if err != nil {
+		return "", err
+	}
+	set := pongo2.NewSet("walkdjango-globals", loader)
+	set.Globals.Update(globals)
 	tmpl, err := set.FromBytes([]byte(source))
 	if err != nil {
 		return "", err
@@ -117,6 +133,35 @@ func checkDjango(cases []any) {
 	pongo2.SetAutoescape(true)
 	compareRender("django", "autoescape-off", func() (string, error) { return wantRaw, wantRawErr }, func() (string, error) {
 		return renderDjango(autoEngine, "page", map[string]any{"Value": "<x>"})
+	})
+
+	nl2br := func(value string) *pongo2.Value {
+		return pongo2.AsSafeValue(strings.ReplaceAll(html.EscapeString(value), "\n", "<br />"))
+	}
+	funcDir := writeExtViews(".django", map[string]string{"page": `{{ nl2br(Fiber) }}`})
+	funcEngine := fdjango.New(funcDir, ".django")
+	funcEngine.AddFunc("nl2br", nl2br)
+	compareRender("django", "added-function", func() (string, error) {
+		return djangoDirectRenderWithGlobals(funcDir, `{{ nl2br(Fiber) }}`, map[string]any{"Fiber": "a\n<b>"}, map[string]any{"nl2br": nl2br})
+	}, func() (string, error) {
+		return renderDjango(funcEngine, "page", map[string]any{"Fiber": "a\n<b>"})
+	})
+
+	escapeViews := map[string]string{
+		"off":  `{% autoescape off %}{{ "<script>" }}{% endautoescape %}`,
+		"safe": `{{ Value|safe }}`,
+	}
+	escapeDir := writeExtViews(".django", escapeViews)
+	escapeEngine := fdjango.New(escapeDir, ".django")
+	compareRender("django", "autoescape-tag-off", func() (string, error) {
+		return djangoDirectRender(escapeDir, escapeViews["off"], nil)
+	}, func() (string, error) {
+		return renderDjango(escapeEngine, "off", nil)
+	})
+	compareRender("django", "safe-filter", func() (string, error) {
+		return djangoDirectRender(escapeDir, escapeViews["safe"], map[string]any{"Value": "<script>"})
+	}, func() (string, error) {
+		return renderDjango(escapeEngine, "safe", map[string]any{"Value": "<script>"})
 	})
 
 	delimEngine := fdjango.New(writeExtViews(".django", map[string]string{"page": `[[ Value ]]`}), ".django")
