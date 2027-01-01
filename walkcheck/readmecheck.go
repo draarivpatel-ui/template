@@ -45,13 +45,53 @@ func checkREADMEExamples() {
 	}
 }
 
+func copyREADMEViews(module string) (string, error) {
+	extensions := map[string]string{
+		"ace": "ace", "amber": "amber", "django": "django", "handlebars": "hbs", "html": "html",
+		"jet": "jet", "jinja": "jinja", "mustache": "mustache", "pug": "pug", "slim": "slim",
+	}
+	ext := extensions[module]
+	root, err := os.MkdirTemp("", "gtpl-readme-")
+	if err != nil {
+		return "", err
+	}
+	files := []string{
+		"index." + ext,
+		"partials/header." + ext,
+		"partials/footer." + ext,
+		"layouts/main." + ext,
+	}
+	if module == "pug" {
+		files = append(files, "partials/meta."+ext)
+	}
+	for _, name := range files {
+		body, err := os.ReadFile("../" + module + "/views/" + name)
+		if err != nil {
+			return "", err
+		}
+		path := root + string(os.PathSeparator) + "views" + string(os.PathSeparator) + strings.ReplaceAll(name, "/", string(os.PathSeparator))
+		if err := os.MkdirAll(path[:strings.LastIndex(path, string(os.PathSeparator))], 0o700); err != nil {
+			return "", err
+		}
+		if err := os.WriteFile(path, body, 0o600); err != nil {
+			return "", err
+		}
+	}
+	return root, nil
+}
+
 func readmeExample(engineName, module string, makeEngine func() readmeEngine) {
 	cwd, err := os.Getwd()
 	if err != nil {
 		panic(err)
 	}
-	if err := os.Chdir("../" + module); err != nil {
-		diff(engineName, "readme-example", "enter module: "+err.Error())
+	root, err := copyREADMEViews(module)
+	if err != nil {
+		diff(engineName, "readme-example", "copy example: "+err.Error())
+		return
+	}
+	if err := os.Chdir(root); err != nil {
+		diff(engineName, "readme-example", "enter example: "+err.Error())
 		return
 	}
 	defer func() {
