@@ -11,17 +11,16 @@ import (
 )
 
 var djangoViews = map[string]string{
-	"page":               `{% include "partials/header.django" %}<h1>{{ Title }}</h1>{% include "partials/footer.django" %}`,
-	"partials/header":    `<h2>H{{ Title }}</h2>`,
-	"partials/footer":    `<h2>F</h2>`,
-	"layout":             `<html><body>{{embed}}</body></html>`,
-	"random":             `{{ Value }}`,
-	"ancestor":           `<a>{% block body %}A{% endblock %}</a>`,
-	"descendant":         `{% extends "ancestor.django" %}{% block body %}D{{ Title }}{% endblock %}`,
-	"same/name":          `<b>one</b>`,
-	"other/same/name":    `<b>two</b>`,
-	"escape":             `{{ Value }}`,
-	"sub/relativeinclude": `{% include "../partials/header.django" %}`,
+	"page":            `{% include "partials/header.django" %}<h1>{{ Title }}</h1>{% include "partials/footer.django" %}`,
+	"partials/header": `<h2>H{{ Title }}</h2>`,
+	"partials/footer": `<h2>F</h2>`,
+	"layout":          `<html><body>{{embed}}</body></html>`,
+	"random":          `{{ Value }}`,
+	"ancestor":        `<a>{% block body %}A{% endblock %}</a>`,
+	"descendant":      `{% extends "ancestor.django" %}{% block body %}D{{ Title }}{% endblock %}`,
+	"same/name":       `<b>one</b>`,
+	"other/same/name": `<b>two</b>`,
+	"escape":          `{{ Value }}`,
 }
 
 func djangoPongoContext(binding any) pongo2.Context {
@@ -38,6 +37,19 @@ func djangoDirectRender(dir, source string, binding any) (string, error) {
 	}
 	set := pongo2.NewSet("walkdjango", loader)
 	tmpl, err := set.FromBytes([]byte(source))
+	if err != nil {
+		return "", err
+	}
+	return tmpl.Execute(djangoPongoContext(binding))
+}
+
+func djangoDirectRenderFile(dir, name string, binding any) (string, error) {
+	loader, err := pongo2.NewLocalFileSystemLoader(dir)
+	if err != nil {
+		return "", err
+	}
+	set := pongo2.NewSet("walkdjango-file", loader)
+	tmpl, err := set.FromFile(name)
 	if err != nil {
 		return "", err
 	}
@@ -65,6 +77,17 @@ func checkDjango(cases []any) {
 		return djangoDirectRender(dir, djangoViews["descendant"], binding)
 	}, func() (string, error) {
 		return renderDjango(engine, "descendant", binding)
+	})
+	relativeViews := map[string]string{
+		"partials/header":     djangoViews["partials/header"],
+		"sub/relativeinclude": `{% include "../partials/header.django" %}`,
+	}
+	relativeDir := writeExtViews(".django", relativeViews)
+	relativeEngine := fdjango.New(relativeDir, ".django")
+	compareRender("django", "relative-include", func() (string, error) {
+		return djangoDirectRenderFile(relativeDir, "sub/relativeinclude.django", binding)
+	}, func() (string, error) {
+		return renderDjango(relativeEngine, "sub/relativeinclude", binding)
 	})
 	compareRender("django", "two-files-one-name", func() (string, error) { return "<b>two</b>", nil }, func() (string, error) {
 		return renderDjango(engine, "other/same/name", nil)

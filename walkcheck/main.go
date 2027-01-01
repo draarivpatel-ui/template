@@ -75,6 +75,29 @@ func writeExtViews(ext string, files map[string]string) string {
 	return dir
 }
 
+func writeNamedViewsDir(ext string, files map[string]string) string {
+	root, err := os.MkdirTemp("", "gtpl-walk-root-")
+	if err != nil {
+		panic(err)
+	}
+	dir := root + string(os.PathSeparator) + "views"
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		panic(err)
+	}
+	for name, body := range files {
+		path := dir + string(os.PathSeparator) + name + ext
+		if slash := strings.LastIndex(path, "/"); slash >= 0 {
+			if err := os.MkdirAll(path[:slash], 0o700); err != nil {
+				panic(err)
+			}
+		}
+		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+			panic(err)
+		}
+	}
+	return dir
+}
+
 func overwriteView(dir, name, ext, body string) {
 	path := dir + string(os.PathSeparator) + name + ext
 	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {

@@ -16,7 +16,7 @@ var slimViews = map[string]string{
 	"page":            "== render(\"partials/header.slim\")\nh1 = Title\n== render(\"partials/footer.slim\")\n",
 	"partials/header": "h2 H\n",
 	"partials/footer": "h2 F\n",
-	"layout":          "<html><body>\n== embed\n</body></html>\n",
+	"layout":          "html\n  body\n    == embed\n",
 	"random":          "= Value\n",
 	"same/name":       "b one\n",
 	"other/same/name": "b two\n",
@@ -64,14 +64,25 @@ func checkSlim(cases []any) {
 		return renderSlim(engine, "other/same/name", nil)
 	})
 
-	pageOut, pageErr := renderSlim(engine, "page", binding)
-	if pageErr != nil {
-		diff("slim", "layout", "page render: "+pageErr.Error())
-	} else {
-		compareRender("slim", "layout", func() (string, error) { return "<html><body>\n" + pageOut + "</body></html>\n", nil }, func() (string, error) {
-			return renderSlim(engine, "page", binding, "layout")
-		})
-	}
+	compareRender("slim", "layout", func() (string, error) {
+		pageTemplate, err := slim.ParseFile("page.slim")
+		if err != nil {
+			return "", err
+		}
+		var page bytes.Buffer
+		if err := pageTemplate.Execute(&page, slimValues(binding)); err != nil {
+			return "", err
+		}
+		layoutTemplate, err := slim.Parse(strings.NewReader(slimViews["layout"]))
+		if err != nil {
+			return "", err
+		}
+		var out bytes.Buffer
+		err = layoutTemplate.Execute(&out, slim.Values{"embed": page.String()})
+		return out.String(), err
+	}, func() (string, error) {
+		return renderSlim(engine, "page", binding, "layout")
+	})
 
 	if err := os.Chdir(cwd); err != nil {
 		panic(err)
@@ -94,11 +105,11 @@ func checkSlim(cases []any) {
 		return renderSlim(fsEngine, "index", map[string]any{"Title": "E"})
 	})
 
-	reloadDir := writeExtViews(".slim", map[string]string{"page": "| one\n"})
+	reloadDir := writeExtViews(".slim", map[string]string{"page": "p one\n"})
 	reloadEngine := fslim.New(reloadDir, ".slim")
 	reloadEngine.Reload(true)
 	firstOut, _ := renderSlim(reloadEngine, "page", nil)
-	overwriteView(reloadDir, "page", ".slim", "| two\n")
+	overwriteView(reloadDir, "page", ".slim", "p two\n")
 	secondOut, _ := renderSlim(reloadEngine, "page", nil)
 	if strings.Contains(firstOut, "one") && strings.Contains(secondOut, "two") {
 		pass("slim", "reload-on", "one then two")

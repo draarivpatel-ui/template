@@ -13,7 +13,6 @@ func executeTemplateLike(fn func(ioWriter, any) error, binding any) (string, err
 	return buf.String(), err
 }
 
-
 func compareRender(engine, name string, direct, wrapped func() (string, error)) {
 	want, wantErr := safely(direct)
 	got, gotErr := safely(wrapped)

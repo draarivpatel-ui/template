@@ -11,18 +11,18 @@ import (
 )
 
 var mustacheViews = map[string]string{
-	"page":             `{{> partials/header }}<h1>{{Title}}</h1>{{> partials/footer }}`,
-	"rooted":           `{{> /partials/header }}`,
-	"qualified":        `{{> views/partials/header }}`,
-	"partials/header":  `<h2>H{{Title}}</h2>`,
-	"partials/footer":  `<h2>F</h2>`,
-	"layout":           `<html><body>{{{embed}}}</body></html>`,
-	"contentlayout":    `<html><body>{{{content}}}</body></html>`,
-	"struct":           `{{Title}}:{{Number}}`,
-	"random":           `{{Value}}`,
-	"delimchange":      `{{=<% %>=}}<% Value %>`,
-	"same/name":        `<b>one</b>`,
-	"other/same/name":  `<b>two</b>`,
+	"page":            `{{> partials/header }}<h1>{{Title}}</h1>{{> partials/footer }}`,
+	"rooted":          `{{> /partials/header }}`,
+	"qualified":       `{{> views/partials/header }}`,
+	"partials/header": `<h2>H{{Title}}</h2>`,
+	"partials/footer": `<h2>F</h2>`,
+	"layout":          `<html><body>{{{embed}}}</body></html>`,
+	"contentlayout":   `<html><body>{{{content}}}</body></html>`,
+	"struct":          `{{Title}}:{{Number}}`,
+	"random":          `{{Value}}`,
+	"delimchange":     `{{=<% %>=}}<% Value %>`,
+	"same/name":       `<b>one</b>`,
+	"other/same/name": `<b>two</b>`,
 }
 
 func mustachePartials(files map[string]string) *cmustache.StaticProvider {
@@ -54,7 +54,7 @@ func renderMustache(engine *fmustache.Engine, name string, binding any, layout .
 }
 
 func checkMustache(cases []any) {
-	engine := fmustache.New(writeExtViews(".mustache", mustacheViews), ".mustache")
+	engine := fmustache.New(writeNamedViewsDir(".mustache", mustacheViews), ".mustache")
 	binding := namedMap{"Title": "<Hello>", "Value": "é"}
 
 	compareRender("mustache", "partial-subfolder", func() (string, error) {
@@ -98,7 +98,7 @@ func checkMustache(cases []any) {
 		compareRender("mustache", "direct-content-layout-shape", func() (string, error) {
 			return pageTemplate.RenderInLayout(layoutTemplate, binding)
 		}, func() (string, error) {
-			contentEngine := fmustache.New(writeExtViews(".mustache", mustacheViews), ".mustache")
+			contentEngine := fmustache.New(writeNamedViewsDir(".mustache", mustacheViews), ".mustache")
 			contentEngine.Layout("content")
 			return renderMustache(contentEngine, "page", binding, "contentlayout")
 		})

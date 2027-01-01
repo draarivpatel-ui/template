@@ -27,3 +27,6 @@ jobs:
         run: |
           go mod tidy
           go run -race .
+      - name: Run focused jet context test
+        working-directory: jet
+        run: go test -race -run Test_Render_ContextBinding -count=1
