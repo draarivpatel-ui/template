@@ -177,6 +177,7 @@ func main() {
 	checkPug(randomCases[:150])
 	checkAmber(randomCases[:150])
 	checkAce(randomCases[:150])
+	checkREADMEExamples()
 
 	fmt.Printf("WALK_SUMMARY|PASS=%d|DIFF=%d|INFO=%d\n", counts["PASS"], counts["DIFF"], counts["INFO"])
 }
