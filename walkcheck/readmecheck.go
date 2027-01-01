@@ -17,6 +17,7 @@ import (
 	fmustache "github.com/gofiber/template/mustache/v3"
 	fpug "github.com/gofiber/template/pug/v3"
 	fslim "github.com/gofiber/template/slim/v3"
+	core "github.com/gofiber/template/v2"
 )
 
 type readmeEngine interface {
@@ -42,6 +43,46 @@ func checkREADMEExamples() {
 	}
 	for _, example := range examples {
 		readmeExample(example.engine, example.module, example.make)
+	}
+}
+
+func checkCustomLayoutNames() {
+	binding := map[string]any{"Title": "Hello"}
+	examples := []struct {
+		engine string
+		ext    string
+		files  map[string]string
+		make   func(string) readmeEngine
+	}{
+		{"ace", ".ace", map[string]string{"page": "p {{.Title}}", "contentlayout": "div\n  span outer\n    {{content}}"}, func(dir string) readmeEngine { return face.New(dir, ".ace") }},
+		{"amber", ".amber", map[string]string{"page": "p #{Title}", "contentlayout": "div\n  span outer\n    #{content()}"}, func(dir string) readmeEngine { return famber.New(dir, ".amber") }},
+		{"django", ".django", map[string]string{"page": "<p>{{ Title }}</p>", "contentlayout": "<div>outer{{content}}</div>"}, func(dir string) readmeEngine { return fdjango.New(dir, ".django") }},
+		{"handlebars", ".hbs", map[string]string{"page": "<p>{{Title}}</p>", "contentlayout": "<div>outer{{content}}</div>"}, func(dir string) readmeEngine { return fhandlebars.New(dir, ".hbs") }},
+		{"html", ".html", map[string]string{"page": "<p>{{ .Title }}</p>", "contentlayout": "<div>outer{{content}}</div>"}, func(dir string) readmeEngine { return fhtml.New(dir, ".html") }},
+		{"jet", ".jet", map[string]string{"page": "<p>{{ Title }}</p>", "contentlayout": "<div>outer{{ content() }}</div>"}, func(dir string) readmeEngine { return fjet.New(dir, ".jet") }},
+		{"jinja", ".jinja", map[string]string{"page": "<p>{{ Title }}</p>", "contentlayout": "<div>outer{{ content }}</div>"}, func(dir string) readmeEngine { return fjinja.New(dir, ".jinja") }},
+		{"mustache", ".mustache", map[string]string{"page": "<p>{{Title}}</p>", "contentlayout": "<div>outer{{{content}}}</div>"}, func(dir string) readmeEngine { return fmustache.New(dir, ".mustache") }},
+		{"pug", ".pug", map[string]string{"page": "p #{.Title}", "contentlayout": "div\n  span outer\n    | {{content}}"}, func(dir string) readmeEngine { return fpug.New(dir, ".pug") }},
+		{"slim", ".slim", map[string]string{"page": "p = Title", "contentlayout": "div\n  span outer\n    == content"}, func(dir string) readmeEngine { return fslim.New(dir, ".slim") }},
+	}
+	for _, example := range examples {
+		dir := writeExtViews(example.ext, example.files)
+		engine := example.make(dir)
+		if renamer, ok := engine.(interface{ Layout(string) core.IEngineCore }); ok {
+			renamer.Layout("content")
+		} else {
+			diff(example.engine, "custom-layout-name", "engine does not expose Layout")
+			continue
+		}
+		var page bytes.Buffer
+		pageErr := engine.Render(&page, "page", binding)
+		var out bytes.Buffer
+		layoutErr := engine.Render(&out, "page", binding, "contentlayout")
+		if pageErr == nil && layoutErr == nil && page.Len() > 0 && strings.Contains(out.String(), page.String()) && strings.Contains(out.String(), "outer") {
+			pass(example.engine, "custom-layout-name", fmt.Sprintf("out=%q", out.String()))
+		} else {
+			diff(example.engine, "custom-layout-name", fmt.Sprintf("pageErr=%v layoutErr=%v page=%q out=%q", pageErr, layoutErr, page.String(), out.String()))
+		}
 	}
 }
 

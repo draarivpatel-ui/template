@@ -178,6 +178,7 @@ func main() {
 	checkAmber(randomCases[:150])
 	checkAce(randomCases[:150])
 	checkREADMEExamples()
+	checkCustomLayoutNames()
 
 	fmt.Printf("WALK_SUMMARY|PASS=%d|DIFF=%d|INFO=%d\n", counts["PASS"], counts["DIFF"], counts["INFO"])
 }
